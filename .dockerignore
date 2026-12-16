@@ -5,16 +5,4 @@ javascript
 startos
 *.s9pk
 *.md
-
-# Only the app/ subdir of the upstream submodule is needed for the build.
-upstream/*
-!upstream/app
-upstream/app/.env*
-upstream/app/.venv
-upstream/app/data
-upstream/app/secrets
-upstream/app/**/__pycache__
-upstream/app/**/*.bak*
-upstream/app/**/*.before*
-
 .startos

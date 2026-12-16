@@ -6,6 +6,8 @@ const dict = {
   'Web Interface': 1,
   'The web interface is ready': 2,
   'The web interface is not ready': 3,
+  'Integrated Relay': 4,
+  'WebSocket endpoint for Nostr Wallet Connect and Zaps': 5,
 } as const
 
 /**

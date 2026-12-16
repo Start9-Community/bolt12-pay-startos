@@ -3,7 +3,7 @@ import { lndVersionRange } from './dependencies'
 import { sdk } from './sdk'
 import { i18n } from './i18n'
 import { primaryUrl } from './primaryUrl'
-import { lndBridgeEnv, lnurlEnv, uiPort } from './utils'
+import { lndBridgeEnv, lnurlEnv, relayPort, uiPort } from './utils'
 import { lndAccessRequested } from './fileModels/config.json'
 
 const compatibleLnd = VersionRange.parse(lndVersionRange)
@@ -58,7 +58,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
     ),
     exec: {
       command: ['/usr/local/bin/docker_entrypoint.sh'],
-      env: { ...lndEnv, ...lnurlEnv(url) },
+      env: {
+        ...lndEnv,
+        ...lnurlEnv(url),
+        BOLT12_PAY_RELAY_NETWORK: '1',
+        BOLT12_PAY_RELAY_CLIENT_BIND: '0.0.0.0',
+        BOLT12_PAY_RELAY_CLIENT_PORT: String(relayPort),
+        BOLT12_PAY_RELAY_PROXY_INTERFACE: '1',
+      },
     },
     ready: {
       display: i18n('Web Interface'),

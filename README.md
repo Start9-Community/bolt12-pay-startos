@@ -36,13 +36,13 @@
 
 ## Image and Container Runtime
 
-One image, built here from the vendored upstream app plus the LNDK runtime it depends on.
+The package adds a StartOS entrypoint and config writer to the upstream app image, which includes LNDK and the Khatru relay.
 
-| Property      | Value                                         |
-| ------------- | --------------------------------------------- |
-| Image         | Built from this repo's `Dockerfile`           |
-| Architectures | x86_64, aarch64                               |
-| Entrypoint    | The image's entrypoint, which runs `start.sh` |
+| Property      | Value                                                 |
+| ------------- | ----------------------------------------------------- |
+| Image         | Extends digest-pinned `alex71btc/bolt12-pay`           |
+| Architectures | x86_64, aarch64                                       |
+| Entrypoint    | `docker_entrypoint.sh` runs `start.sh`                 |
 
 | Subcontainer     | Purpose                                  |
 | ---------------- | ---------------------------------------- |
@@ -56,7 +56,7 @@ Two volumes, and only one of them is mounted into the container.
 
 | Volume              | Mount Point | Purpose                                                                                 |
 | ------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| `main`              | `/data`     | App configuration, secrets, and LNDK's data                                             |
+| `main`              | `/data`     | App configuration, secrets, NWC connections and budgets, and LNDK's data                |
 | `startos`           | not mounted | Package state — the chosen primary URL                                                |
 | LND's `public` (ro) | `/mnt/lnd`  | Optional access to LND's `admin/` tier: TLS certificate and admin macaroon              |
 
@@ -103,15 +103,18 @@ When access is requested, the package resolves LND REST and gRPC over the intern
 
 ## Network Access and Interfaces
 
-One interface.
+BOLT12 Pay exports separate web and relay client interfaces.
 
-| Interface | Id   | Type | Port | Description                  |
-| --------- | ---- | ---- | ---- | ---------------------------- |
-| Web UI    | `ui` | ui   | 8081 | The BOLT12 Pay web interface |
+| Interface        | Id      | Type | Port  | Protocol  | Purpose                                    |
+| ---------------- | ------- | ---- | ----- | --------- | ------------------------------------------ |
+| Web UI           | `ui`    | ui   | 8081  | HTTP      | BOLT12 Pay web interface                   |
+| Integrated Relay | `relay` | api  | 18476 | WebSocket | Nostr Wallet Connect and Zap delivery      |
 
-Bound on the `main` MultiHost over HTTP and not masked. Once a primary URL is chosen, **Open UI** prefers that address when StartOS considers it reachable from the current session; an onion origin, for example, is used only from a Tor session.
+The Web UI uses the `main` MultiHost. Once a primary URL is chosen, **Open UI** prefers that address when StartOS considers it reachable from the current session; an onion origin, for example, is used only from a Tor session.
 
-**Which address this is reached at is not cosmetic here.** LNURL and Lightning Address require a _publicly resolvable_ host, because the sender's wallet — not the user's browser — has to fetch the well-known endpoint. A Tor or `.local` address works fine for the operator and cannot be used by anyone paying them. That is what [Set Primary URL](#actions) exists to settle, and why it only offers non-local addresses.
+The `relay` MultiHost publishes only the client listener. The separate relay runtime listener stays on loopback. The app controls whether the client listener runs; it starts disabled on a fresh install. The app also owns the NWC client address and its verification, independently of the Web UI's primary URL.
+
+LNURL and Lightning Address need a publicly resolvable Web UI address for payment senders outside the local network. [Set Primary URL](#actions) chooses the address BOLT12 Pay advertises for that purpose, not the relay address.
 
 ### BIP353 DNSSEC resolution
 
@@ -196,7 +199,7 @@ One check, on the only daemon.
 | --------- | --------------- | ---------------------- |
 | `primary` | "Web Interface" | Port 8081 is listening |
 
-It reports whether the web app is serving, which is not the same as being able to pay: LNDK runs beside the app and is not probed, so a green check with failing BOLT12 operations points at LND or LNDK rather than at the interface. The service logs are where that shows.
+A green check confirms the web listener, not Lightning or relay connectivity. Check Relay Manager for relay status and the service logs for LNDK failures.
 
 ## Backups and Restore
 
@@ -212,8 +215,7 @@ LND's credentials are not backed up here either — they belong to LND and are r
 2. **LNURL and Lightning Address need a publicly resolvable address.** Tor and `.local` cannot serve them, whatever is selected.
 3. **The package's URL settings are defaults only** — the application's own admin settings override them.
 4. **Mainnet only.** LNDK is pinned to Bitcoin mainnet (`LNDK_NETWORK=bitcoin`).
-5. **LNDK is not health-checked.** Only the web interface is.
-6. **Upstream is vendored as a submodule**, so the packaged app is whatever commit that submodule points at rather than a published release.
+5. **LNDK and the integrated relay are not health-checked by StartOS.** Only the web interface is.
 
 ---
 
@@ -221,7 +223,7 @@ LND's credentials are not backed up here either — they belong to LND and are r
 
 ```yaml
 package_id: bolt12-pay
-image: built from ./Dockerfile # upstream app submodule + LNDK runtime
+image: alex71btc/bolt12-pay # extended by ./Dockerfile
 architectures:
   - x86_64
   - aarch64
@@ -240,10 +242,15 @@ startos_managed_env_vars:
   - LNURL_BASE_DOMAIN
   - PUBLIC_LNURL_ADDRESS
   - PUBLIC_BIP353_ADDRESS
+  - BOLT12_PAY_RELAY_NETWORK
+  - BOLT12_PAY_RELAY_CLIENT_BIND
+  - BOLT12_PAY_RELAY_CLIENT_PORT
+  - BOLT12_PAY_RELAY_PROXY_INTERFACE
 dependencies:
   - lnd # optional, kind: running, read-only public admin tier at /mnt/lnd when requested
 interfaces:
   ui: { type: ui, port: 8081 }
+  relay: { type: api, port: 18476 }
 actions:
   - reset-password # Create UI Password / Reset UI Password
   - set-primary-url
