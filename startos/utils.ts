@@ -8,6 +8,7 @@ import {
 import { sdk } from './sdk'
 
 export const uiPort = 8081
+export const relayPort = 18476
 
 // Host id (the `sdk.MultiHost.of` group) carrying the ui interface — distinct
 // from the interface id exported on it.

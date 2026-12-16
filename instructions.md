@@ -38,8 +38,6 @@ LNURL, Lightning Address, and `.well-known` endpoints only resolve when BOLT12 P
 1. Give the **Web UI** a public address — a custom domain on clearnet, or a tunnel (e.g. the Cloudflare Tunnel package) if you can't forward ports.
 2. Run the **Set Primary URL** action and choose that public address. BOLT12 Pay uses it as the base for LNURL and Lightning Address. Pick a clearnet/custom-domain URL — Tor and `.local` addresses won't resolve for external senders. (You can still override the base in the app's admin settings.)
 
-If a BIP353 TXT lookup cannot be answered by the DNS resolver inside StartOS, BOLT12 Pay automatically retries that lookup through Cloudflare DNS-over-HTTPS on port 443. The service logs show when the fallback is used and whether it succeeds; no extra setup is required.
-
 For Tor or LAN-only use, BOLT12 offers and BOLT11 still work; only the public LNURL / Lightning Address flows need a public hostname.
 
 ### Domain configuration guide
@@ -60,6 +58,14 @@ The guide includes:
 - root domain vs subdomain examples
 - Cloudflare Zone configuration
 - common setup mistakes
+
+## Integrated Nostr relay
+
+1. In the **Web UI**, open **More tools → Relay Manager** and enable the integrated relay if you want to use it for Nostr Wallet Connect or Zaps.
+2. For remote wallets, give **Integrated Relay** its own TLS address, for example by targeting that interface with Cloudflare Tunnel. A tunnel to **Web UI** does not reach the relay.
+3. In Relay Manager, save the `wss://` address under **Public integrated relay address**, run **Check public connection**, and select **Use public address for new NWC connections**. Check again after a restart or address change before creating a new public connection.
+
+For LAN use, set **Local client address** to a `ws://` URL with the private IPv4 address and port of **Integrated Relay**. See the [upstream relay guide](https://github.com/Alex71btc/lndk-pay/blob/main/README.md#integrated-nostr-relay-khatru) for Zap delivery.
 
 ## Android payment notifications
 

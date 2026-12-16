@@ -1,6 +1,7 @@
+import { i18n } from './i18n'
 import { primaryUrl } from './primaryUrl'
 import { sdk } from './sdk'
-import { uiHostId, uiInterfaceId, uiPort } from './utils'
+import { relayPort, uiHostId, uiInterfaceId, uiPort } from './utils'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const uiMulti = sdk.MultiHost.of(effects, uiHostId)
@@ -24,12 +25,11 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
 
   const uiReceipt = await uiMultiOrigin.export([ui])
   const relayHost = sdk.MultiHost.of(effects, 'relay')
-  const relayOrigin = await relayHost.bindPort(18476, { protocol: 'http' })
+  const relayOrigin = await relayHost.bindPort(relayPort, { protocol: 'ws' })
   const relay = sdk.createInterface(effects, {
-    name: 'Integrated Relay',
+    name: i18n('Integrated Relay'),
     id: 'relay',
-    description:
-      'WebSocket client listener for approved wallet connections and Zap delivery',
+    description: i18n('WebSocket endpoint for Nostr Wallet Connect and Zaps'),
     type: 'api',
     masked: false,
     schemeOverride: null,

@@ -1,4 +1,4 @@
-"""Run against the v0.4.3 application backend, not a mock of its lock."""
+"""Run against the backend shipped in the pinned app image."""
 import json
 import os
 from pathlib import Path
