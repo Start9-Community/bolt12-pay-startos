@@ -23,5 +23,19 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   })
 
   const uiReceipt = await uiMultiOrigin.export([ui])
-  return [uiReceipt]
+  const relayHost = sdk.MultiHost.of(effects, 'relay')
+  const relayOrigin = await relayHost.bindPort(18476, { protocol: 'http' })
+  const relay = sdk.createInterface(effects, {
+    name: 'Integrated Relay',
+    id: 'relay',
+    description:
+      'WebSocket client listener for approved wallet connections and Zap delivery',
+    type: 'api',
+    masked: false,
+    schemeOverride: null,
+    username: null,
+    path: '',
+    query: {},
+  })
+  return [uiReceipt, await relayOrigin.export([relay])]
 })

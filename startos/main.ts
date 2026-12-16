@@ -58,7 +58,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
     ),
     exec: {
       command: ['/usr/local/bin/docker_entrypoint.sh'],
-      env: { ...lndEnv, ...lnurlEnv(url) },
+      env: {
+        ...lndEnv,
+        ...lnurlEnv(url),
+        BOLT12_PAY_RELAY_NETWORK: '1',
+        BOLT12_PAY_RELAY_CLIENT_BIND: '0.0.0.0',
+        BOLT12_PAY_RELAY_CLIENT_PORT: '18476',
+        BOLT12_PAY_RELAY_PROXY_INTERFACE: '1',
+      },
     },
     ready: {
       display: i18n('Web Interface'),
