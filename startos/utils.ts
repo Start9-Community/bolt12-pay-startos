@@ -52,6 +52,9 @@ export async function lndBridgeEnv(
  * Map the StartOS primary URL onto the app's native LNURL / BIP353 env vars.
  * Upstream reads these as defaults; the in-app admin config still overrides
  * them. Returns {} when no primary URL is set.
+ *
+ * `BOLT12_PAY_STARTOS_PRIMARY_URL` suggests a base domain in Setup. The app
+ * validates it and ignores anything but a public HTTPS domain on port 443.
  */
 export function lnurlEnv(
   primaryUrl: string | null | undefined,
@@ -69,6 +72,7 @@ export function lnurlEnv(
     LNURL_BASE_DOMAIN: host,
     PUBLIC_LNURL_ADDRESS: `lnurl@${host}`,
     PUBLIC_BIP353_ADDRESS: `bolt12@${host}`,
+    BOLT12_PAY_STARTOS_PRIMARY_URL: url,
   }
 }
 
